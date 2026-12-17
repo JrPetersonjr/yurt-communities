@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yurt Build Book</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Same plain reading column as the swing book. Pictures full width, text under them. */
+:root { --bg:#F4F5F5; --panel:#FFFFFF; --fg:#1B2228; --muted:#5A646D; --line:#D3D8DC; --sunk:#E7EAEC; --accent:#B4470A;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",Arial,sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14181B; --panel:#1B2126; --fg:#E5E8EA; --muted:#A0AAB2; --line:#323B42; --sunk:#171C20; --accent:#F08A45; color-scheme: dark; } }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:var(--f-body); font-size:18px; line-height:1.65; }
+.wrap { max-width:760px; margin:0 auto; padding-block:28px 72px; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); display:grid; gap:40px; }
+.wrap.narrow { max-width:640px; gap:20px; padding-top:48px; }
+.nav { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:.95rem; }
+h1 { font-size:2rem; margin:0; line-height:1.2; }
+h2 { font-size:1.4rem; margin:0; line-height:1.25; border-bottom:2px solid var(--fg); padding-bottom:6px; }
+h3 { font-size:1.15rem; margin:0; }
+p { margin:0; }
+a { color:var(--accent); }
+section { display:grid; gap:14px; }
+ol, ul { margin:0; padding-left:1.4em; display:grid; gap:6px; }
+ul.links { list-style:none; padding:0; gap:12px; }
+ul.links a { font-size:1.15rem; }
+ul.links .muted { display:block; }
+.muted { color:var(--muted); }
+.viewer { background:var(--panel); border:1px solid var(--line); }
+.vbar { display:flex; flex-wrap:wrap; gap:6px; padding:8px; border-bottom:1px solid var(--line); }
+button { font:inherit; font-size:.9rem; background:var(--bg); color:var(--fg); border:1px solid var(--line); padding:6px 12px; cursor:pointer; }
+button:hover { border-color:var(--accent); }
+button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.stage { position:relative; height:min(60vh,480px); min-height:300px; background:var(--sunk); }
+.stage canvas { display:block; width:100%; height:100%; touch-action:none; }
+.vmsg { position:absolute; inset:0; display:grid; place-items:center; color:var(--muted); text-align:center; padding:16px; }
+.vinfo { position:absolute; left:10px; bottom:10px; right:10px; pointer-events:none; }
+.vinfo span { background:var(--panel); border:1px solid var(--line); padding:4px 10px; font-size:.95rem; }
+.vhelp { padding:8px 12px; font-size:.9rem; color:var(--muted); border-top:1px solid var(--line); }
+.tblwrap { overflow-x:auto; background:var(--panel); border:1px solid var(--line); }
+table { border-collapse:collapse; width:100%; min-width:520px; font-size:.95rem; }
+th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { font-weight:700; background:var(--bg); }
+tr:last-child td, tr:last-child th { border-bottom:none; }
+td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+td.c { font-weight:700; white-space:nowrap; }
+.step { display:grid; gap:10px; }
+.step .pic { background:var(--sunk); border:1px solid var(--line); aspect-ratio:3/2; display:grid; place-items:center; max-width:100%; }
+.step .pic img { width:100%; height:100%; object-fit:contain; display:block; }
+.step .pic span { color:var(--muted); font-size:.9rem; }
+.check { border-left:4px solid var(--accent); padding-left:12px; }
+.note { border-left:4px solid var(--accent); background:var(--panel); padding:12px 16px; }
+.calc { display:grid; gap:10px; background:var(--panel); border:1px solid var(--line); padding:14px 16px; }
+.calc label { display:flex; gap:10px; align-items:center; }
+input[type=number] { font:inherit; width:5em; padding:4px 8px; background:var(--bg); color:var(--fg); border:1px solid var(--line); }
+footer { color:var(--muted); font-size:.9rem; border-top:1px solid var(--line); padding-top:14px; }
+@media print { .nav, .calc button, .vbar { display:none; } body { background:#fff; color:#000; } }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="nav"><a href="index.html">Yurt Communities</a> <a href="book.html">Build book</a> <a href="spec.html">Spec and supplies</a> <a href="walk.html">Site walkthrough</a></nav>
+<section>
+  <h1>Yurt Build Book</h1>
+  <p class="muted">The winter-ready yurt for Yurt Communities. 20 ft, 12 sides, framed walls, radiant slab, wood stove.</p>
+  <p class="note"><strong>Draft for planning.</strong> The deck says every plan is reviewed and stamped by a licensed Michigan engineer before construction. Until then, treat every size and quantity here as a starting point. The engineer's stamped plans win.</p>
+</section>
+
+<section>
+  <h2>3D model</h2>
+  <div class="viewer">
+    <div class="vbar">
+      <button type="button" data-view="iso">3/4 view</button>
+      <button type="button" data-view="side">Side</button>
+      <button type="button" data-view="top">Top</button>
+      <button type="button" id="v-zin">Zoom in</button>
+      <button type="button" id="v-zout">Zoom out</button>
+      <button type="button" id="v-cut">Cut open</button>
+    </div>
+    <div class="stage" id="stage">
+      <div class="vmsg" id="vmsg">Loading the model...</div>
+      <div class="vinfo" id="vinfo"></div>
+    </div>
+    <div class="vhelp">Drag to turn it. Right-drag to slide it. Tap a part to see its name. "Cut open" shows the inside.</div>
+  </div>
+  <p><a href="walk.html">Walk through the whole community in 3D</a></p>
+</section>
+
+<section>
+  <h2>Key numbers</h2>
+  <div class="tblwrap"><table>
+    <tbody>
+      <tr><th scope="row">Shape</th><td>12-sided, one flat face on the door side</td></tr>
+      <tr><th scope="row">Floor diameter</th><td>20 ft across the corners (about 314 sq ft inside)</td></tr>
+      <tr><th scope="row">Wall</th><td>2x6 framed panels, 97-1/8 in tall (12 panels, each 62 in wide)</td></tr>
+      <tr><th scope="row">Roof</th><td>6:12 cone, 24 rafters to a compression ring, 36 in clear dome skylight</td></tr>
+      <tr><th scope="row">Peak height</th><td>About 12-1/2 ft to the top of the dome</td></tr>
+      <tr><th scope="row">Openings</th><td>1 insulated door (36 x 80), 2 windows (28 x 36), 1 skylight</td></tr>
+      <tr><th scope="row">Floor</th><td>Radiant slab, 24 ft round, 4 in concrete over 2 in foam and 6 in gravel</td></tr>
+      <tr><th scope="row">Heat</th><td>Hot water in the slab from the site boiler, plus a wood stove in every yurt</td></tr>
+      <tr><th scope="row">Envelope</th><td>Mineral wool in walls (R-23) and roof (R-30), cream vinyl-coated fabric outside, pine inside</td></tr>
+      <tr><th scope="row">Loads and frost depth</th><td>Snow, wind and frost depth come from the county building office and the engineer's plans. Not set here.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>Parts</h2>
+  <div class="tblwrap"><table>
+    <thead><tr><th>Code</th><th>Part</th><th>Qty</th><th>Material and size</th></tr></thead>
+    <tbody>
+      <tr><td class="c">GR</td><td>Gravel base</td><td class="n">1</td><td>6 in compacted 3/4 in crushed stone, 26 ft round</td></tr>
+      <tr><td class="c">XP</td><td>Foam under slab</td><td class="n">1</td><td>2 in XPS, 24 ft round (cut from 4x8 sheets)</td></tr>
+      <tr><td class="c">SL</td><td>Radiant slab</td><td class="n">1</td><td>24 ft round, 4 in, 4000 psi fiber concrete, wire mesh. Edge and footing per engineer</td></tr>
+      <tr><td class="c">PX</td><td>Hot water loop</td><td class="n">1</td><td>1/2 in PEX-AL-PEX, one loop at 12 in spacing, about 500 ft, tied to the mesh</td></tr>
+      <tr><td class="c">SP</td><td>Sill plate</td><td class="n">12</td><td>2x6 pressure treated, 62 in, 15 degree ends, on foam gasket, 2 anchors each</td></tr>
+      <tr><td class="c">WS</td><td>Wall stud</td><td class="n">57</td><td>2x6 x 92-5/8 in</td></tr>
+      <tr><td class="c">JK</td><td>Door jack stud</td><td class="n">2</td><td>2x6 x 81-1/2 in</td></tr>
+      <tr><td class="c">CP</td><td>Window cripple</td><td class="n">4</td><td>2x6, cut to fit above and below each window</td></tr>
+      <tr><td class="c">HD</td><td>Header</td><td class="n">3</td><td>Door: LVL 3-1/2 x 7-1/4 x 42. Windows (2): doubled 2x6 x 33</td></tr>
+      <tr><td class="c">TP</td><td>Top plate</td><td class="n">24</td><td>2x6, 62 in, 15 degree ends, 2 layers, joints staggered</td></tr>
+      <tr><td class="c">WH</td><td>Wall sheathing</td><td class="n">16</td><td>7/16 in OSB, 4x8 sheet</td></tr>
+      <tr><td class="c">TR</td><td>Eave tension ring</td><td class="n">1</td><td>1/4 in galvanized 7x19 cable, about 66 ft, 2 turnbuckles, 8 clamps</td></tr>
+      <tr><td class="c">RF</td><td>Rafter</td><td class="n">24</td><td>2x8 x 12 ft, cut to about 119 in with a bird's mouth</td></tr>
+      <tr><td class="c">RT</td><td>Rafter tie</td><td class="n">48</td><td>Galvanized rafter-to-plate connector, one each end</td></tr>
+      <tr><td class="c">CR</td><td>Compression ring</td><td class="n">1</td><td>48 in OD x 36 in ID x 4-1/2 in, 3 layers of 2x6 flat, glued and screwed</td></tr>
+      <tr><td class="c">SK</td><td>Skylight dome</td><td class="n">1</td><td>36 in clear acrylic dome on an insulated curb, with flashing</td></tr>
+      <tr><td class="c">RD</td><td>Roof deck</td><td class="n">16</td><td>5/8 in exterior plywood, 4x8 sheet</td></tr>
+      <tr><td class="c">DR</td><td>Door</td><td class="n">1</td><td>36 x 80 insulated exterior door, frame, threshold</td></tr>
+      <tr><td class="c">WN</td><td>Window</td><td class="n">2</td><td>28 x 36 insulated casement, on the side faces</td></tr>
+      <tr><td class="c">IN</td><td>Wall and roof insulation</td><td class="n">900 sq ft</td><td>Mineral wool: R-23 in the 2x6 walls, R-30 in the roof bays</td></tr>
+      <tr><td class="c">WB</td><td>Wall wrap and roof membrane</td><td class="n">1</td><td>Housewrap on walls (500 sq ft), ice-and-water membrane on roof deck (2 rolls)</td></tr>
+      <tr><td class="c">FB</td><td>Fabric cover</td><td class="n">1 set</td><td>Cream 18 oz vinyl-coated polyester, heat-welded: 12 wall panels, 24 roof gores, about 1,000 sq ft</td></tr>
+      <tr><td class="c">TM</td><td>Trim</td><td class="n">140 ft</td><td>Cedar 1x6: base band and eave fascia</td></tr>
+      <tr><td class="c">TG</td><td>Interior finish</td><td class="n">950 sq ft</td><td>1x6 tongue-and-groove pine, walls and ceiling</td></tr>
+      <tr><td class="c">ST</td><td>Wood stove</td><td class="n">1</td><td>UL-listed small stove, about 20,000-30,000 BTU, 6 in flue</td></tr>
+      <tr><td class="c">CH</td><td>Chimney</td><td class="n">1 set</td><td>6 in insulated Class A pipe, about 14 ft, roof support box, flashing, storm collar, cap</td></tr>
+      <tr><td class="c">HP</td><td>Hearth pad</td><td class="n">1</td><td>40 x 40 in non-combustible pad, to the stove's listing</td></tr>
+      <tr><td class="c">AL</td><td>Alarms</td><td class="n">2</td><td>Smoke alarm and carbon monoxide alarm</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Quantities are per yurt. Supplies, fasteners and site items are on the <a href="spec.html">spec and supplies sheet</a>.</p>
+</section>
+
+<section>
+  <h2>Steps</h2>
+  <p class="muted">Orange is what each step adds.</p>
+  <div style="display:grid;gap:36px">
+  <article class="step" id="step-1">
+    <h3>Step 1. Prepare the site and pour the patio</h3>
+    <div class="pic" id="pic-0"><span>Drawing...</span></div>
+    <ol><li>Strip the topsoil and dig to the depth and width the engineer gives for the footing and edge.</li><li>Place the gravel in lifts, compact each lift, then lay the foam sheets with tight joints.</li><li>Roll out the poly, lay the wire mesh, and tie the PEX loop to it at 12 in spacing. Run both ends to the boiler main trench.</li><li>Fill the loop with water and pressurize it before the pour, and keep it under pressure while the concrete cures.</li><li>Pour and finish the slab. Cut or form the 24 ft circle. Mark the yurt's center on it.</li></ol>
+    <p class="check"><strong>Check: </strong>The loop holds the test pressure the engineer sets, for the full test time, before and after the pour. The slab is flat within 1/4 in over 10 ft.</p>
+  </article>
+  <article class="step" id="step-2">
+    <h3>Step 2. Set the sill ring</h3>
+    <div class="pic" id="pic-1"><span>Drawing...</span></div>
+    <ol><li>Mark the 12-sided outline on the slab from the center: 12 corners, 120 in from center.</li><li>Lay the foam gasket, set the 12 sill plates on the lines, and drill for the anchors. Place 2 anchors per plate and tighten.</li><li>Mark the door face. Keep the door face on the side you want your front path.</li></ol>
+    <p class="check"><strong>Check: </strong>Every corner is 120 in from the center, within 1/8 in. The sill ring is level within 1/8 in all around.</p>
+  </article>
+  <article class="step" id="step-3">
+    <h3>Step 3. Frame and raise the wall panels</h3>
+    <div class="pic" id="pic-2"><span>Drawing...</span></div>
+    <ol><li>Build the 12 panels flat on the slab: 5 studs at 16 in spacing, ends against the plates.</li><li>Door panel: two king studs, two jacks, LVL header. Window panels: framed to 28 x 36 with a header and cripples.</li><li>Raise each panel, plumb it, brace it, and screw it to the sill. Screw the panels to each other at the corners.</li></ol>
+    <p class="check"><strong>Check: </strong>Each panel is plumb within 1/8 in. The corners line up and the ring still measures 120 in from the center.</p>
+  </article>
+  <article class="step" id="step-4">
+    <h3>Step 4. Top plates and the tension ring</h3>
+    <div class="pic" id="pic-3"><span>Drawing...</span></div>
+    <ol><li>Put on the first top plate layer, then the second, with joints staggered so they land over different panels.</li><li>Run the cable around the outside of the top plate, over a bed of pads at the corners. Fit the two turnbuckles.</li><li>Do not finish the tension yet. Take up the slack only.</li></ol>
+    <p class="check"><strong>Check: </strong>The top plate is level around the whole ring and is 97-1/8 in above the slab.</p>
+  </article>
+  <article class="step" id="step-5">
+    <h3>Step 5. Raise the compression ring and hang the rafters</h3>
+    <div class="pic" id="pic-4"><span>Drawing...</span></div>
+    <ol><li>Build the center post and stand it at the middle of the slab. Set the compression ring on it, level, at 145 in above the slab.</li><li>Hang the first four rafters, one in each direction, and check the ring is still level and centered.</li><li>Hang the other 20 rafters. Fasten every rafter to the ring and to the top plate with the ties.</li><li>Take up the cable until the engineer's tension is reached. Then remove the center post.</li></ol>
+    <p class="check"><strong>Check: </strong>Ring is centered within 1/4 in and level within 1/8 in. All rafters touch the ring and sit on the plate. The wall has not moved out.</p>
+  </article>
+  <article class="step" id="step-6">
+    <h3>Step 6. Skylight curb and roof deck</h3>
+    <div class="pic" id="pic-5"><span>Drawing...</span></div>
+    <ol><li>Set the skylight curb on the ring and flash it.</li><li>Cover the rafters with the 5/8 in plywood, working from the eaves up. Stagger the joints. Cut the sheets to follow the cone.</li><li>Cut the opening for the chimney now, on the back left, where the stove will go.</li></ol>
+    <p class="check"><strong>Check: </strong>The deck is flat and tight with no gaps wider than 1/8 in. The skylight curb is level.</p>
+  </article>
+  <article class="step" id="step-7">
+    <h3>Step 7. Door, windows and wall sheathing</h3>
+    <div class="pic" id="pic-6"><span>Drawing...</span></div>
+    <ol><li>Sheath the outside of the walls with OSB, leaving the door and window openings.</li><li>Set the door and the two windows in the rough openings. Shim, plumb, flash, and fasten.</li><li>Fill every gap around the units with low-expansion foam.</li></ol>
+    <p class="check"><strong>Check: </strong>The door swings and latches without rubbing. The windows open and close freely.</p>
+  </article>
+  <article class="step" id="step-8">
+    <h3>Step 8. Weather barrier and insulation</h3>
+    <div class="pic" id="pic-7"><span>Drawing...</span></div>
+    <ol><li>Fill the wall bays and the roof bays with mineral wool. Cut each batt to fit snugly with no gaps.</li><li>Wrap the walls in housewrap with taped seams. Cover the roof deck in ice-and-water membrane, lapped and rolled.</li><li>Seal every penetration. Roof venting and vapor control follow the engineer's detail.</li></ol>
+    <p class="check"><strong>Check: </strong>No bays are empty. Every membrane seam is lapped and taped, shingle fashion.</p>
+  </article>
+  <article class="step" id="step-9">
+    <h3>Step 9. Fabric cover and trim</h3>
+    <div class="pic" id="pic-8"><span>Drawing...</span></div>
+    <ol><li>Fit the 12 wall panels of fabric, then the 24 roof gores from the eaves up to the dome.</li><li>Fasten the edges under the base band and the eave fascia. Pull the fabric smooth, with no wrinkles.</li><li>Fit the cedar base band and the eave fascia.</li></ol>
+    <p class="check"><strong>Check: </strong>The cover is tight and drains. No standing water pockets on the roof.</p>
+  </article>
+  <article class="step" id="step-10">
+    <h3>Step 10. Interior, stove and chimney</h3>
+    <div class="pic" id="pic-9"><span>Drawing...</span></div>
+    <ol><li>Cover the inside walls and ceiling with the pine, working from the bottom up.</li><li>Set the hearth pad at the stove's listed clearances, then the stove, then the chimney through the roof box. Flash and cap it.</li><li>Fit the smoke and carbon monoxide alarms.</li><li>Light a small first fire to cure the paint. Check the draft.</li></ol>
+    <p class="check"><strong>Check: </strong>Clearances match the stove's listing. The alarms test. The chimney top is at least 3 ft above the roof where it passes through and 2 ft above anything within 10 ft.</p>
+  </article>
+  </div>
+</section>
+
+<section>
+  <h2>Open items for the engineer</h2>
+  <ul>
+    <li>Snow, wind and seismic loads for each county site, and the roof and wall framing sizes they set.</li>
+    <li>Frost depth, footing and slab edge detail, and the foam and PEX layout.</li>
+    <li>Cable ring tension, rafter ties, and the connection of the 12-sided wall to the round roof.</li>
+    <li>Roof venting, vapor control, and condensation control under the fabric cover.</li>
+    <li>Wood stove clearances, chimney height and hearth to code and to the stove's listing.</li>
+    <li>Egress, smoke and carbon monoxide alarm locations.</li>
+  </ul>
+</section>
+
+<footer>Rev A (draft), 2026-12-17. Sizes in inches.</footer>
+</div>
+<script src="js/book.js"></script>
+</body>
+</html>

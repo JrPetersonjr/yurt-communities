@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Yurt Communities - Site Walkthrough</title>
+<style>
+:root{--cream:#f4efdc;--green:#0d3a2a;--rust:#b5502a}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d3a2a;font-family:Georgia,"Times New Roman",serif;color:var(--cream)}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;z-index:5}
+#top{top:12px;left:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 270px)}
+#top a,#top button,.stages button{font:inherit;font-size:.9rem;background:rgba(13,58,42,.82);color:var(--cream);border:1px solid rgba(244,239,220,.35);padding:6px 12px;cursor:pointer;text-decoration:none;border-radius:3px}
+#top a:hover,#top button:hover,.stages button:hover{border-color:var(--rust);background:rgba(13,58,42,.95)}
+#top strong{font-size:1.05rem;margin-right:6px}
+#mm{top:12px;right:14px;border:1px solid rgba(244,239,220,.35);border-radius:3px;width:230px;height:188px}
+.stages{bottom:14px;left:14px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 28px)}
+#cap{left:50%;bottom:70px;transform:translate(-50%,12px);width:min(620px,calc(100% - 28px));background:rgba(13,58,42,.88);border:1px solid rgba(244,239,220,.3);border-left:5px solid var(--rust);padding:12px 18px 14px;opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;border-radius:3px}
+#cap.on{opacity:1;transform:translate(-50%,0)}
+#capk{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:#e8b08c}
+#capt{font-size:1.5rem;font-weight:bold;margin:2px 0 4px;line-height:1.2}
+#capb{font-size:1rem;line-height:1.5;color:#e9e4cf}
+#progw{left:0;right:0;bottom:0;height:4px;background:rgba(244,239,220,.15)} #prog{height:100%;width:0;background:var(--rust)}
+#intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:linear-gradient(rgba(13,58,42,.55),rgba(13,58,42,.8));text-align:center;padding:20px}
+#intro .box{max-width:560px}
+#intro h1{font-size:2.6rem;margin:0 0 6px;line-height:1.1} #intro p{font-size:1.15rem;line-height:1.5;margin:6px 0 14px;color:#e9e4cf}
+#go{font:inherit;font-size:1.15rem;background:var(--rust);color:#fff;border:0;padding:12px 28px;cursor:pointer;border-radius:3px}
+#go:hover{filter:brightness(1.12)}
+.keys{font-size:.9rem;color:#cfd8c9;margin-top:14px;line-height:1.7}
+body.nohud .hud{display:none}
+body.touring .stages{opacity:.55}
+@media (max-width:700px){#mm{width:140px;height:114px}#top{max-width:calc(100% - 160px)}#capt{font-size:1.2rem}#capb{font-size:.9rem}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="top"><a href="index.html">Yurt Communities</a><button id="tour" type="button">Guided tour</button><button id="dusk" type="button">Dusk</button><a href="book.html">Build book</a></div>
+<canvas class="hud" id="mm" width="230" height="188"></canvas>
+<div class="hud stages"><button data-stage="1" type="button">1 Campground</button><button data-stage="2" type="button">2 One yurt</button><button data-stage="3" type="button">3 One circle</button><button data-stage="4" type="button">4 Back yard</button><button data-stage="5" type="button">5 Boiler</button><button data-stage="6" type="button">6 Village from above</button></div>
+<div class="hud" id="cap"><div id="capk"></div><div id="capt"></div><div id="capb"></div></div>
+<div class="hud" id="progw"><div id="prog"></div></div>
+<div id="intro"><div class="box">
+<h1>Yurt Communities</h1>
+<p>Shelter, then neighbors, then home. Walk the campground, step inside a yurt, sit by the fire in a circle, and see how it grows into a village.</p>
+<button id="go" type="button">Start walking</button>
+<div class="keys">W A S D or arrows to move &middot; Shift to run &middot; mouse to look (click to capture, Esc to release)<br>T guided tour &middot; N dusk &middot; 1 to 6 jump to a stage &middot; H hide the panels<br>On a phone: drag the left half to walk, the right half to look</div>
+</div></div>
+<script src="js/walk.js"></script>
+</body>
+</html>
