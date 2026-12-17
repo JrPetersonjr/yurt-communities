@@ -101,6 +101,7 @@ ${stepsHtml}
 
 <footer>${esc(REV)}. Sizes in inches.</footer>
 </div>
+<script src="js/yurt-parts.js"></script>
 <script src="js/book.js"></script>
 </body>
 </html>
@@ -229,11 +230,19 @@ body.touring .stages{opacity:.55}
 <button id="go" type="button">Start walking</button>
 <div class="keys">W A S D or arrows to move &middot; Shift to run &middot; mouse to look (click to capture, Esc to release)<br>T guided tour &middot; N dusk &middot; 1 to 6 jump to a stage &middot; H hide the panels<br>On a phone: drag the left half to walk, the right half to look</div>
 </div></div>
+<script src="js/yurt-parts.js"></script>
+<script src="js/yurt-finished.js"></script>
+<script src="js/site-assets.js"></script>
 <script src="js/walk.js"></script>
 </body>
 </html>
 `);
 
+for (const [n, g] of [["parts", "YURT_PARTS"], ["finished", "YURT_FINISHED"]]) {
+  const f = `cad/out/yurt_${n}.glb`;
+  if (existsSync(f)) writeFileSync(`js/yurt-${n}.js`, `window.${g}="${readFileSync(f).toString("base64")}";`);
+}
+if (existsSync("cad/out/site_assets.glb")) writeFileSync("js/site-assets.js", `window.SITE_ASSETS="${readFileSync("cad/out/site_assets.glb").toString("base64")}";`);
 const common = { bundle: true, format: "iife", minify: true, target: "es2020", logLevel: "info" };
 const entries = [["src/book.js", "js/book.js"], ["src/spec.js", "js/spec.js"]];
 if (existsSync("src/walk.js")) entries.push(["src/walk.js", "js/walk.js"]);

@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { buildYurt, std } from "./yurt.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { loadGLB, meshesOf } from "./glb.js";
+const std = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.7, metalness: 0.05 }, o));
 import { PARTS, STEPS } from "./bom.js";
 
 const NAMES = {}; PARTS.forEach(p => NAMES[p[0]] = p[1]);
@@ -13,7 +15,8 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 stage.insertBefore(renderer.domElement, vinfo);
 
 const scene = new THREE.Scene();
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f94, 0.95));
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f94, 0.55));
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.7;
 const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(3, 5, 4); scene.add(sun);
 const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(-4, 2, -3); scene.add(fill);
 
@@ -26,19 +29,10 @@ let shot = null;
 try { shot = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); shot.setPixelRatio(1); } catch (e) { shot = null; }
 const shotCam = new THREE.PerspectiveCamera(30, 3 / 2, 0.01, 200);
 
-const { group, meshes } = buildYurt({ lod: "full" });
-scene.add(group);
-scene.updateMatrixWorld(true);
 
 const HI = std(0xe0621a, { emissive: 0x3a1400, metalness: 0.15 });
 const CTX = std(0xb9c0c5, { metalness: 0.05, roughness: 0.8, transparent: true, opacity: 0.5, depthWrite: false });
 const EDGE = new THREE.LineBasicMaterial({ color: 0x1b2228, transparent: true, opacity: 0.45 });
-meshes.forEach(m => {
-  m.userData.base = m.material;
-  if (["wood", "steel", "site", "stove"].includes(m.userData.group) && m.geometry.type === "BoxGeometry") {
-    const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), EDGE); m.add(e); m.userData.edges = e;
-  }
-});
 
 const mk = (list) => { const s = new Set(list); return (o) => s.has(o.userData.mark); };
 let picked = null, dir = "iso";
@@ -110,7 +104,19 @@ const cutBtn = document.getElementById("v-cut");
 let cut = false;
 cutBtn.addEventListener("click", () => { cut = !cut; renderer.clippingPlanes = cut ? [cutPlane] : []; cutBtn.textContent = cut ? "Whole yurt" : "Cut open"; });
 
-vmsg.remove(); resize(); live(); refit();
-(function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
-requestAnimationFrame(makeImages);
-window.__book = { camera, controls, renderer, apply, live };
+let meshes = [];
+function start(root) {
+  scene.add(root); scene.updateMatrixWorld(true);
+  meshes = meshesOf(root).filter(m => m.userData.mark);
+  meshes.forEach(m => {
+    m.userData.base = m.material;
+    if (m.material && m.material.transparent === false && ["wood", "steel", "stove"].includes(m.userData.group) && m.geometry.attributes.position.count < 600) {
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 35), EDGE); m.add(e); m.userData.edges = e;
+    }
+  });
+  vmsg.remove(); resize(); live(); refit();
+  loop(); requestAnimationFrame(makeImages);
+  window.__book = { camera, controls, renderer, apply, live, meshes };
+}
+function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); }
+loadGLB(window.YURT_PARTS).then(start).catch(e => { vmsg.textContent = "The model could not be read. The steps below are complete without it."; console.error(e); });

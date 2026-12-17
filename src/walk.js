@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { buildYurt, IN, APO } from "./yurt.js";
+import { loadGLB } from "./glb.js";
+const IN = 0.0254, APO = 115.911;
 
 /* ------------------------------------------------------------------ setup */
 const $ = (id) => document.getElementById(id);
@@ -121,28 +122,44 @@ const M = {
   glass: std(0x9fd0e8, { transparent: true, opacity: 0.55 })
 };
 
-/* ------------------------------------------------------------------ yurts */
-const yurtGroups = [];
-yurts.forEach((y, idx) => {
-  const wrap = new THREE.Group(); wrap.position.set(y.x, 0, y.z); wrap.rotation.y = y.yaw; scene.add(wrap);
-  const b = buildYurt({ lod: "shell", fabricTex });
-  wrap.add(b.group);
-  y.wrap = wrap; y.meshes = b.meshes;
-  b.meshes.forEach(m => { if (m.userData.mark === "SK" || m.userData.mark === "WN") { if (m.userData.group === "glass") { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xffa24a); glowers.push({ mat: m.material, base: 0.0, k: 1.6 }); } } });
-  // interior furniture (meters, yurt local, door at +z)
-  const f = new THREE.Group(); wrap.add(f);
-  mesh(new THREE.BoxGeometry(1.0, 0.4, 2.0), M.wood, -1.55, 0.2, 0.3, { parent: f });
-  mesh(new THREE.BoxGeometry(0.96, 0.14, 1.9), std(PAL.rust), -1.55, 0.47, 0.3, { parent: f });
-  mesh(new THREE.BoxGeometry(0.9, 0.12, 0.4), M.white, -1.55, 0.58, -0.55, { parent: f });
-  mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.72, 16), M.wood, 1.35, 0.36, 0.7, { parent: f });
-  [[0.8, 0.2], [1.95, 0.4], [1.3, 1.5]].forEach(p => mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.4, 12), M.wood, p[0], 0.2, p[1] + 0.2, { parent: f }));
-  mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.02, 24), std(0x7a3b2a), 0, 0.01, 0.3, { parent: f, cast: false });
-  const lampM = std(0xffd69a, { emissive: 0xffa24a, emissiveIntensity: 0.3 }); glowers.push({ mat: lampM, base: 0.4, k: 2.2 });
-  mesh(new THREE.SphereGeometry(0.12, 12, 8), lampM, 0, 2.5, 0.2, { parent: f, cast: false });
-  mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.9, 4), M.dark, 0, 3.0, 0.2, { parent: f, cast: false });
-  yurtGroups.push(wrap);
-  y.chimney = b.chimneyTop.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), y.yaw).add(new THREE.Vector3(y.x, 0, y.z));
+let smokeMat;
+async function boot() {
+const [YF, SA] = await Promise.all([loadGLB(window.YURT_FINISHED), loadGLB(window.SITE_ASSETS)]);
+const Yax = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion();
+const mk = (x, y, z, yaw = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), Q.clone().setFromAxisAngle(Yax, yaw), new THREE.Vector3(sx, sy, sz));
+const place = {};
+const P = (name, x, y, z, yaw = 0, sx = 1, sy = sx, sz = sx) => (place[name] || (place[name] = [])).push(mk(x, y, z, yaw, sx, sy, sz));
+const SITE = {}; SA.children.forEach(c => { SITE[c.name] = c; });
+const aniso = renderer.capabilities.getMaxAnisotropy();
+function prep(root) {
+  root.traverse(o => {
+    if (!o.isMesh) return; const m = o.material; if (m.__prep) return; m.__prep = 1;
+    if (m.map) m.map.anisotropy = Math.min(8, aniso);
+    if (m.name === "window_lit") glowers.push({ mat: m, base: 0.25, k: 1.8 });
+    else if (m.name === "glass") { m.emissive = new THREE.Color(0xffa24a); m.depthWrite = false; m.opacity = Math.min(m.opacity, 0.6); glowers.push({ mat: m, base: 0, k: 1.6 }); }
+    else if (m.name === "lamp") glowers.push({ mat: m, base: 0.4, k: 2.2 });
+  });
+}
+prep(YF); prep(SA);
+function inst(root, mats) {
+  root.updateWorldMatrix(true, true);
+  const tmp = new THREE.Matrix4();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const im = new THREE.InstancedMesh(o.geometry, o.material, mats.length);
+    mats.forEach((M4, i) => { tmp.multiplyMatrices(M4, o.matrixWorld); im.setMatrixAt(i, tmp); });
+    im.castShadow = !o.material.transparent; im.receiveShadow = true; im.instanceMatrix.needsUpdate = true; scene.add(im);
+  });
+}
+const yurtBox = new THREE.Box3().setFromObject(YF);
+const chTop = new THREE.Vector3(-37.8 * IN, yurtBox.max.y + 0.05, -49.1 * IN);
+const yurtM = [];
+yurts.forEach(y => {
+  yurtM.push(mk(y.x, 0, y.z, y.yaw));
+  y.chimney = chTop.clone().applyAxisAngle(Yax, y.yaw).add(new THREE.Vector3(y.x, 0, y.z));
 });
+inst(YF, yurtM);
+window.__yurtBox = yurtBox;
 const apoM = APO * IN;      // 2.94 m: face distance
 const WALL_IN = apoM - 0.25, WALL_OUT = apoM + 0.3;
 
@@ -154,20 +171,18 @@ circles.forEach((ci, idx) => {
   const first = idx === 0;
   const disc = mesh(new THREE.CylinderGeometry(first ? 8.5 : 6.5, first ? 8.5 : 6.5, first ? 0.18 : 0.06, 48), first ? M.wood : gravelMat, cx, first ? 0.09 : 0.03, cz, { cast: false });
   // stone ring
-  for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2; mesh(new THREE.BoxGeometry(0.4, 0.3, 0.3), M.stone, cx + Math.cos(a) * 0.95, (first ? 0.18 : 0.06) + 0.15, cz + Math.sin(a) * 0.95, { ry: -a }); }
+  P("firepit", cx, first ? 0.18 : 0.06, cz, 0);
   const base = first ? 0.18 : 0.06;
   const fg = new THREE.Group(); fg.position.set(cx, base, cz); scene.add(fg);
   const f1 = mesh(new THREE.ConeGeometry(0.5, 1.2, 8), flameMat, 0, 0.6, 0, { parent: fg, cast: false });
   const f2 = mesh(new THREE.ConeGeometry(0.28, 0.9, 8), flameMat2, 0, 0.55, 0, { parent: fg, cast: false });
-  mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.2, 6), M.dark, 0, 0.1, 0, { parent: fg, rz: Math.PI / 2 });
-  mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.2, 6), M.dark, 0, 0.1, 0, { parent: fg, rz: Math.PI / 2, ry: 1.2 });
   fires.push({ f1, f2, ph: rnd() * 6 });
   if (first || idx < 4) {
     const L = new THREE.PointLight(0xff8c3a, 0, first ? 28 : 18, 1.6); L.position.set(cx, base + 1.2, cz); scene.add(L); fireLights.push({ L, first });
   }
   // benches
   const nb = first ? 7 : 5;
-  for (let i = 0; i < nb; i++) { const a = (i + 0.5) / nb * Math.PI * 2, r = 3.0; const m = mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.8, 10), M.wood, cx + Math.cos(a) * r, base + 0.22, cz + Math.sin(a) * r); m.rotation.order = "YXZ"; m.rotation.set(0, -a - Math.PI / 2, Math.PI / 2); }
+  for (let i = 0; i < nb; i++) { const a = (i + 0.5) / nb * Math.PI * 2, r = 3.0; P("bench", cx + Math.cos(a) * r, base, cz + Math.sin(a) * r, -a - Math.PI / 2); }
   cols.push({ x: cx, z: cz, r: 1.1 });
 });
 
@@ -181,7 +196,7 @@ function sign(x, z, ry, title, body, w = 3.4, h = 1.5, hy = 1.2) {
   });
   const gp = new THREE.Group(); gp.position.set(x, 0, z); gp.rotation.y = ry; scene.add(gp);
   mesh(new THREE.BoxGeometry(w, h, 0.1), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }), 0, hy + h / 2, 0, { parent: gp });
-  [-w / 2 + 0.15, w / 2 - 0.15].forEach(px => mesh(new THREE.BoxGeometry(0.14, hy + h, 0.14), M.wood, px, (hy + h) / 2, -0.05, { parent: gp }));
+  [-w / 2 + 0.15, w / 2 - 0.15].forEach(px => { const wx = x + Math.cos(ry) * px - Math.sin(ry) * 0.09, wz = z - Math.sin(ry) * px - Math.cos(ry) * 0.09; P("signpost", wx, 0, wz, ry, 1, (hy + h) / 2.134, 1); });
   return gp;
 }
 
@@ -189,72 +204,31 @@ function sign(x, z, ry, title, body, w = 3.4, h = 1.5, hy = 1.2) {
 const camp = { x0: -52, x1: 52, z0: 28, z1: 70 };
 // gate
 sign(0, 64, Math.PI, "Yurt Communities", "A path to safe shelter", 5.6, 1.6, 2.3);
-mesh(new THREE.BoxGeometry(0.4, 4.3, 0.4), M.wood, -3.3, 2.15, 64); mesh(new THREE.BoxGeometry(0.4, 4.3, 0.4), M.wood, 3.3, 2.15, 64);
-// bathhouse
-function building(x, z, w, d, h, wallMat, roofMat, ry = 0) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
-  mesh(new THREE.BoxGeometry(w, h, d), wallMat, 0, h / 2, 0, { parent: g });
-  const rise = 1.5, half = d / 2 + 0.5; const L = Math.hypot(half, rise), ang = Math.atan2(rise, half);
-  [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(w + 0.8, 0.14, L), roofMat, 0, h + rise / 2 + 0.05, s * half / 2, { parent: g, rx: s * ang }));
-  mesh(new THREE.BoxGeometry(w, rise, 0.1), wallMat, 0, h + rise / 2, d / 2, { parent: g, cast: false }); mesh(new THREE.BoxGeometry(w, rise, 0.1), wallMat, 0, h + rise / 2, -d / 2, { parent: g, cast: false });
-  return g;
-}
-const bath = building(-18, 46, 9, 5, 3, M.green, M.rust);
-const lit = std(0xfff0c8, { emissive: 0xffb860, emissiveIntensity: 0.25 }); glowers.push({ mat: lit, base: 0.25, k: 1.8 });
-mesh(new THREE.BoxGeometry(1.0, 2.1, 0.1), M.wood, -2, 1.05, 2.55, { parent: bath }); [-0.5, 2.2].forEach(px => mesh(new THREE.BoxGeometry(1.1, 0.8, 0.1), lit, px + 1.5, 1.7, 2.55, { parent: bath }));
-mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.2, 8), M.metal, 3, 3.9, 0, { parent: bath });
+P("gatepost", -3.3, 0, 64); P("gatepost", 3.3, 0, 64);
+P("bathhouse", -18, 0, 46);
 boxes.push({ x0: -22.7, x1: -13.3, z0: 43.3, z1: 48.7 });
-// eX Construction workshop
-const shop = building(-38, 40, 12, 7, 4, std(0x5d6a73), std(0x3b4248));
-mesh(new THREE.BoxGeometry(4, 3.2, 0.1), std(0x9aa5ac, { metalness: 0.4 }), 1.5, 1.6, 3.55, { parent: shop });
+P("workshop", -38, 0, 40);
 sign(-38, 45.3, 0, "eX Construction", "The builders behind it. Handyman jobs for residents who want them.", 4.6, 1.5, 0.4);
 boxes.push({ x0: -44.3, x1: -31.7, z0: 36.3, z1: 43.7 });
-// RV pads
-function rv(x, z, ry = 0) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
-  mesh(new THREE.BoxGeometry(2.5, 2.7, 8), M.white, 0, 1.75, 0, { parent: g });
-  mesh(new THREE.BoxGeometry(2.55, 0.35, 8.02), std(PAL.rust), 0, 1.0, 0, { parent: g });
-  mesh(new THREE.BoxGeometry(2.5, 1.3, 2), M.white, 0, 1.2, -4.9, { parent: g });
-  [-3, 2.5].forEach(zz => [-1.2, 1.2].forEach(xx => mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.3, 12), M.dark, xx, 0.45, zz, { parent: g, rz: Math.PI / 2 })));
-  [-1, 0.5, 2].forEach(zz => mesh(new THREE.BoxGeometry(0.06, 0.7, 1.0), lit, 1.28, 2.1, zz, { parent: g, cast: false }));
-  return g;
-}
 for (let i = 0; i < 5; i++) {
   const x = 8 + i * 9, z = 52;
   ribbon(x, z - 6, x, z + 6, 6, gravelMat, 0.025);
-  // pedestal: power, water, sewer
-  mesh(new THREE.BoxGeometry(0.35, 1.0, 0.25), M.metal, x + 3.1, 0.5, z - 3);
-  mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 6), std(0x2d6cb0), x + 3.1, 0.3, z - 2.7);
-  if (i < 3) { rv(x, z, Math.PI); boxes.push({ x0: x - 1.4, x1: x + 1.4, z0: z - 4.1, z1: z + 5.6 }); }
-  else { // empty pads get a picnic table
-    mesh(new THREE.BoxGeometry(2.0, 0.08, 0.8), M.wood, x, 0.8, z); [-0.7, 0.7].forEach(o => mesh(new THREE.BoxGeometry(0.1, 0.8, 0.9), M.wood, x + o, 0.4, z));
-  }
+  P("pedestal", x + 3.1, 0, z - 3);
+  if (i < 3) { P("rv", x, 0, z, Math.PI); boxes.push({ x0: x - 1.4, x1: x + 1.4, z0: z - 4.6, z1: z + 4.3 }); }
+  else P("picnic", x, 0, z, 0);
 }
 ribbon(0, 56, 44, 56, 3.4, gravelMat, 0.028);
-// well
-{
-  const wx = -6, wz = 34;
-  mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.9, 16), M.stone, wx, 0.45, wz);
-  mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.05, 16), std(0x1d3a52, { metalness: 0.2 }), wx, 0.86, wz, { cast: false });
-  [-0.95, 0.95].forEach(o => mesh(new THREE.BoxGeometry(0.12, 2.2, 0.12), M.wood, wx + o, 1.2, wz));
-  [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(1.5, 0.1, 1.5), M.rust, wx + s * 0.0, 2.45, wz + s * 0.5, { rx: s * 0.5 }));
-  mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.1, 6), M.dark, wx, 2.25, wz, { rz: Math.PI / 2 });
-  sign(wx + 3.5, wz + 1.5, -0.3, "One well per site", "Sized for the number of yurts.", 3.2, 1.3, 0.5);
-  cols.push({ x: wx, z: wz, r: 1.3 });
-}
+{ const wx = -6, wz = 34; P("well", wx, 0, wz); sign(wx + 3.5, wz + 1.5, -0.3, "One well per site", "Sized for the number of yurts.", 3.2, 1.3, 0.5); cols.push({ x: wx, z: wz, r: 1.4 }); }
 sign(14, 38, 0, "It starts as a campground", "RV and camping stays bring in income that funds what comes next.", 4.4, 1.6, 0.5);
 
 /* ------------------------------------------------------------------ boiler */
 const boilerPos = [0, -26];
 {
-  const b = building(boilerPos[0], boilerPos[1], 6, 4, 3.4, std(0x8a4a3a), std(0x3b3532));
-  mesh(new THREE.CylinderGeometry(0.45, 0.55, 8, 12), std(0x6e6a64), 2, 4, 0, { parent: b });
-  mesh(new THREE.BoxGeometry(1.4, 2.4, 0.1), M.wood, -1, 1.2, 2.05, { parent: b });
-  mesh(new THREE.BoxGeometry(1.2, 0.9, 0.1), lit, 1.3, 1.9, 2.05, { parent: b });
-  boxes.push({ x0: -3.4, x1: 3.4, z0: boilerPos[1] - 2.4, z1: boilerPos[1] + 2.4 });
+  P("boiler", boilerPos[0], 0, boilerPos[1]);
+  boxes.push({ x0: -3.2, x1: 3.2, z0: boilerPos[1] - 2.3, z1: boilerPos[1] + 2.3 });
   sign(-7, -22.5, 0.4, "Built for Michigan winters", "One boiler warms the patios. A wood stove in every yurt.", 4.4, 1.6, 0.5);
   const pipeMat = new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.8, fog: false });
-  circles[0].yurts.forEach(y => { const m = ribbon(boilerPos[0], boilerPos[1] + 2.2, y.x, y.z, 0.25, pipeMat, 0.2, 0.04); m.castShadow = false; m.receiveShadow = false; });
+  circles[0].yurts.forEach(y => { const m = ribbon(boilerPos[0], boilerPos[1] + 2.4, y.x, y.z, 0.25, pipeMat, 0.2, 0.04); m.castShadow = false; m.receiveShadow = false; });
 }
 // shared center sign + yard sign
 { const c = circles[0]; sign(c.c[0] + 0.0, c.c[1] + 12.5, Math.PI, "One circle", "Neighbors who know your name. A circle begins with as few as three yurts.", 4.4, 1.6, 0.5); }
@@ -262,46 +236,38 @@ sign(circles[1].c[0] + 7, circles[1].c[1] + 13, Math.PI * 0.85, "Circles of four
 
 /* ------------------------------------------------------------------ yurt colliders, patios, back yards */
 const patioMat = std(0xbdb7a8, { roughness: 1 });
-const plantGeo = new THREE.IcosahedronGeometry(0.22, 0);
-const plantM = []; const postM = []; const treeSmall = [];
+const treeSmall = [];
+const rotTo = (v) => Math.atan2(-v.z, v.x);   // yaw that turns local +x onto world direction v
 yurts.forEach((y, i) => {
   const u = new THREE.Vector3(Math.cos(y.phi), 0, Math.sin(y.phi));     // outward
   const t = new THREE.Vector3(-u.z, 0, u.x);
   const yc = new THREE.Vector3(y.x, 0, y.z).addScaledVector(u, 10.2);
   y.yard = { c: yc, u, t };
   const W = 9, D = 7;
-  // soil patch + beds
-  const soil = mesh(new THREE.BoxGeometry(W, 0.04, D), std(0x6f8d46, { roughness: 1 }), yc.x, 0.02, yc.z, { ry: Math.atan2(u.x, u.z), cast: false });
+  mesh(new THREE.BoxGeometry(W, 0.04, D), std(0x6f8d46, { roughness: 1 }), yc.x, 0.02, yc.z, { ry: Math.atan2(u.x, u.z), cast: false });
   [-1, 1].forEach(s => {
     const bc = yc.clone().addScaledVector(t, s * 1.9);
-    const g = new THREE.Group(); g.position.copy(bc); g.rotation.y = Math.atan2(u.x, u.z); scene.add(g);
-    mesh(new THREE.BoxGeometry(1.2, 0.4, 3.6), M.wood, 0, 0.2, 0, { parent: g });
-    mesh(new THREE.BoxGeometry(1.0, 0.1, 3.4), M.soil, 0, 0.38, 0, { parent: g, cast: false });
-    for (let r = 0; r < 3; r++) for (let q = 0; q < 6; q++) { const p = new THREE.Vector3(-0.35 + r * 0.35, 0.55, -1.4 + q * 0.56).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y).add(bc); plantM.push(p, 0.7 + rnd() * 0.6, rnd()); }
+    P("raisedbed", bc.x, 0, bc.z, rotTo(u));
+    for (let r = 0; r < 3; r++) for (let q = 0; q < 6; q++) {
+      const pp = bc.clone().addScaledVector(u, -0.95 + q * 0.38).addScaledVector(t, -0.27 + r * 0.27);
+      P("plant", pp.x, 0.255, pp.z, rnd() * 6.28, 0.7 + rnd() * 0.6);
+    }
   });
-  // fence posts around the yard
   const corners = [[-W / 2, -D / 2], [W / 2, -D / 2], [W / 2, D / 2], [-W / 2, D / 2]];
   for (let k = 0; k < 4; k++) {
-    const a = corners[k], b = corners[(k + 1) % 4]; const n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.6);
-    for (let q = 0; q < n; q++) { const lx = a[0] + (b[0] - a[0]) * q / n, lz = a[1] + (b[1] - a[1]) * q / n; const wp = yc.clone().addScaledVector(t, lx).addScaledVector(u, lz); postM.push(wp); }
-    const mid = yc.clone().addScaledVector(t, (a[0] + b[0]) / 2).addScaledVector(u, (a[1] + b[1]) / 2);
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const dirv = new THREE.Vector3().addScaledVector(t, b[0] - a[0]).addScaledVector(u, b[1] - a[1]);
-    mesh(new THREE.BoxGeometry(0.06, 0.06, L), M.wood, mid.x, 0.85, mid.z, { ry: Math.atan2(dirv.x, dirv.z), cast: false });
+    const a = corners[k], b = corners[(k + 1) % 4];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 2.4384);
+    const dir = new THREE.Vector3().addScaledVector(t, (b[0] - a[0]) / L).addScaledVector(u, (b[1] - a[1]) / L);
+    for (let q = 0; q < n; q++) {
+      const f = (q + 0.5) / n;
+      const mp = yc.clone().addScaledVector(t, a[0] + (b[0] - a[0]) * f).addScaledVector(u, a[1] + (b[1] - a[1]) * f);
+      P("fence", mp.x, 0, mp.z, rotTo(dir), L / n / 2.4384, 1, 1);
+    }
   }
   const tp = yc.clone().addScaledVector(t, -3.2).addScaledVector(u, 2.4); treeSmall.push(tp);
   if (i === 0) sign(yc.x + t.x * 5.6 + u.x * 0.5, yc.z + t.z * 5.6 + u.z * 0.5, Math.atan2(-t.x, -t.z) + Math.PI, "Back yards", "For growing food and enjoying nature.", 3.4, 1.3, 0.4);
 });
-{ // instanced plants + posts
-  const n = plantM.length / 3, im = new THREE.InstancedMesh(plantGeo, std(0x5a9a3e, { roughness: 0.9 }), n); const mtx = new THREE.Matrix4(), col = new THREE.Color();
-  for (let i = 0; i < n; i++) { const p = plantM[i * 3], s = plantM[i * 3 + 1]; mtx.compose(p, new THREE.Quaternion(), new THREE.Vector3(s, s, s)); im.setMatrixAt(i, mtx); col.setHSL(0.25 + rnd() * 0.08, 0.5, 0.3 + rnd() * 0.15); im.setColorAt(i, col); }
-  im.castShadow = true; scene.add(im);
-  const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 1.0, 0.1), M.wood, postM.length); postM.forEach((p, i) => { mtx.makeTranslation(p.x, 0.5, p.z); pm.setMatrixAt(i, mtx); }); pm.castShadow = true; scene.add(pm);
-}
-// patios and wall colliders
-yurts.forEach(y => {
-  mesh(new THREE.CylinderGeometry(3.7, 3.7, 0.1, 40), patioMat, y.x, 0.05, y.z, { cast: false });
-});
+yurts.forEach(y => { mesh(new THREE.CylinderGeometry(3.7, 3.7, 0.04, 40), patioMat, y.x, 0.02, y.z, { cast: false }); });
 
 /* ------------------------------------------------------------------ trees and flowers (instanced) */
 const near = (x, z) => {
@@ -343,12 +309,13 @@ instTrees(oakT, [
 }
 
 /* ------------------------------------------------------------------ smoke */
-const smokeSrc = yurts.map(y => y.chimney.clone()); smokeSrc.push(new THREE.Vector3(boilerPos[0] + 2, 8.1, boilerPos[1]));
+Object.entries(place).forEach(([n, m]) => inst(SITE[n], m));
+const smokeSrc = yurts.map(y => y.chimney.clone()); smokeSrc.push(new THREE.Vector3(boilerPos[0] + 2.03, 6.2, boilerPos[1] - 0.76));
 const PER = 9, NS = smokeSrc.length * PER;
 const sPos = new Float32Array(NS * 3), sAge = new Float32Array(NS), sSize = new Float32Array(NS), sAlpha = new Float32Array(NS);
 for (let i = 0; i < NS; i++) sAge[i] = rnd();
 const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sPos, 3)); sg.setAttribute("aAlpha", new THREE.BufferAttribute(sAlpha, 1)); sg.setAttribute("aSize", new THREE.BufferAttribute(sSize, 1));
-const smokeMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tint: { value: new THREE.Color(1, 1, 1) } },
+smokeMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tint: { value: new THREE.Color(1, 1, 1) } },
   vertexShader: "attribute float aAlpha; attribute float aSize; varying float vA; void main(){ vA=aAlpha; vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=aSize*(260./-mv.z); gl_Position=projectionMatrix*mv; }",
   fragmentShader: "uniform vec3 tint; varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.2,d)*vA; gl_FragColor=vec4(tint*.92,a); }" });
 const smoke = new THREE.Points(sg, smokeMat); smoke.frustumCulled = false; scene.add(smoke);
@@ -529,3 +496,5 @@ function frame(now) {
 applyTod(); resize();
 requestAnimationFrame(frame);
 window.__walk = { teleport, goStage, startTour, stopTour, setDusk: (v) => { todTarget = tod = v ? 1 : 0; applyTod(); }, yurts, circles, camera, player, mode, tour, K, renderer, scene, tourSeek: (t) => { mode.tour = true; started = true; $("intro").style.display = "none"; tour.t = t; }, clear: circles.map(c => [c.id, Math.round(c.clear * 180 / Math.PI)]) };
+}
+boot();

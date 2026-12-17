@@ -10,3 +10,9 @@ Open `index.html` (works from a file, no server needed).
 
 Edit `src/bom.js` (numbers, parts, steps), `src/yurt.js` (model), `src/walk.js` (site layout), then `npm install` once and `npm run build`.
 All sizes are a DRAFT for planning. The licensed Michigan engineer's stamped plans override them.
+
+## CAD models
+
+The yurt and the site structures are built part by part in Blender (`cad/`), tagged with the part codes from the parts table, and exported as GLB.
+Rebuild: `blender -b --python cad/yurt_build.py`, `blender -b --python cad/site_build.py`, then `node build.mjs`.
+`cad/out/yurt_check.json` compares modeled piece counts with the parts table. The dimensions are draft; the stamped plans of a licensed Michigan engineer win.

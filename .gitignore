@@ -1,2 +1,4 @@
 node_modules/
 research/
+cad/out/
+cad/__pycache__/
