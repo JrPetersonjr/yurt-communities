@@ -110,7 +110,23 @@ def tex_gravel(name, size=512):
 MATS = {}
 
 
-def mat(name, color=None, tex=None, metal=0.0, rough=0.7, alpha=None, emit=None, emit_strength=0.0, double=True):
+def _normal_img(img, strength):
+    w, h = img.size
+    a = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)[..., :3]
+    g = a @ np.array([0.3, 0.59, 0.11], dtype=np.float32)
+    g = (g + np.roll(g, 1, 0) + np.roll(g, -1, 0) + np.roll(g, 1, 1) + np.roll(g, -1, 1)) / 5.0
+    dx = (np.roll(g, -1, 1) - np.roll(g, 1, 1)) * strength
+    dy = (np.roll(g, -1, 0) - np.roll(g, 1, 0)) * strength
+    n = np.stack([-dx, -dy, np.ones_like(g)], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    rgba = np.ones((h, w, 4), dtype=np.float32)
+    rgba[..., :3] = n * 0.5 + 0.5
+    ni = bpy.data.images.new(img.name + "_n", w, h, alpha=False)
+    ni.pixels.foreach_set(rgba.ravel()); ni.pack(); ni.colorspace_settings.name = "Non-Color"
+    return ni
+
+
+def mat(name, color=None, tex=None, metal=0.0, rough=0.7, alpha=None, emit=None, emit_strength=0.0, double=True, bump=6.0):
     if name in MATS:
         return MATS[name]
     m = bpy.data.materials.new(name)
@@ -124,6 +140,11 @@ def mat(name, color=None, tex=None, metal=0.0, rough=0.7, alpha=None, emit=None,
             mix.inputs[0].default_value = 1.0
             nt.links.new(t.outputs["Color"], mix.inputs[6]); mix.inputs[7].default_value = (*color, 1)
             nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+        if bump:
+            ni = _normal_img(tex, bump)
+            nt_ = nt.nodes.new("ShaderNodeTexImage"); nt_.image = ni; nt_.interpolation = "Linear"
+            nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 1.0
+            nt.links.new(nt_.outputs["Color"], nm.inputs["Color"]); nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
     elif color is not None:
         bsdf.inputs["Base Color"].default_value = (*color, 1)
     bsdf.inputs["Metallic"].default_value = metal

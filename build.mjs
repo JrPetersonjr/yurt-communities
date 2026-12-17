@@ -233,6 +233,7 @@ body.touring .stages{opacity:.55}
 <script src="js/yurt-parts.js"></script>
 <script src="js/yurt-finished.js"></script>
 <script src="js/site-assets.js"></script>
+<script src="js/nature.js"></script>
 <script src="js/walk.js"></script>
 </body>
 </html>
@@ -243,6 +244,7 @@ for (const [n, g] of [["parts", "YURT_PARTS"], ["finished", "YURT_FINISHED"]]) {
   if (existsSync(f)) writeFileSync(`js/yurt-${n}.js`, `window.${g}="${readFileSync(f).toString("base64")}";`);
 }
 if (existsSync("cad/out/site_assets.glb")) writeFileSync("js/site-assets.js", `window.SITE_ASSETS="${readFileSync("cad/out/site_assets.glb").toString("base64")}";`);
+if (existsSync("cad/out/nature.glb")) writeFileSync("js/nature.js", `window.NATURE="${readFileSync("cad/out/nature.glb").toString("base64")}";`);
 const common = { bundle: true, format: "iife", minify: true, target: "es2020", logLevel: "info" };
 const entries = [["src/book.js", "js/book.js"], ["src/spec.js", "js/spec.js"]];
 if (existsSync("src/walk.js")) entries.push(["src/walk.js", "js/walk.js"]);
