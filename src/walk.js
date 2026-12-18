@@ -563,6 +563,6 @@ function frame(now) {
 }
 applyTod(); resize();
 requestAnimationFrame(frame);
-window.__walk = { teleport, goStage, startTour, stopTour, setDusk: (v) => { todTarget = tod = v ? 1 : 0; applyTod(); }, yurts, circles, camera, player, mode, tour, K, renderer, scene, tourSeek: (t) => { mode.tour = true; started = true; $("intro").style.display = "none"; tour.t = t; }, clear: circles.map(c => [c.id, Math.round(c.clear * 180 / Math.PI)]) };
+window.__walk = { pathSegs, boilerPos, camp, teleport, goStage, startTour, stopTour, setDusk: (v) => { todTarget = tod = v ? 1 : 0; applyTod(); }, yurts, circles, camera, player, mode, tour, K, renderer, scene, tourSeek: (t) => { mode.tour = true; started = true; $("intro").style.display = "none"; tour.t = t; }, clear: circles.map(c => [c.id, Math.round(c.clear * 180 / Math.PI)]) };
 }
 boot();

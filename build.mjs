@@ -176,6 +176,12 @@ writeFileSync("index.html", head("Yurt Communities") + `<div class="wrap narrow"
   <li><a href="book.html">Build book</a> <span class="muted">3D yurt, parts list, and 10 assembly steps with checks.</span></li>
   <li><a href="spec.html">Spec and supplies</a> <span class="muted">What to buy, for one yurt, a circle or a site.</span></li>
 </ul>
+<h2>Renders</h2>
+<p class="muted">Path-traced stills made from the same part-by-part CAD models. Draft dimensions; the stamped plans of a licensed Michigan engineer win.</p>
+<p><img src="renders/hero.jpg" alt="A yurt at its door, afternoon light" style="width:100%;height:auto"></p>
+<p><img src="renders/yard.jpg" alt="A back yard with raised beds and a fence" style="width:100%;height:auto"></p>
+<p><img src="renders/circle.jpg" alt="The shared center of a circle at dusk, with a fire" style="width:100%;height:auto"></p>
+<p><img src="renders/interior.jpg" alt="Inside a yurt: wood stove and bed" style="width:100%;height:auto"></p>
 <p class="muted">${esc(REV)}</p>
 </div>
 </body>
